@@ -17,14 +17,30 @@ namespace Light.Api.Common.Extensions;
 /// </summary>
 public static class HostExtensions
 {
+    /// <summary>
+    /// 在 CreateBuilder 之前载入仓库根 .env，使 Storage__* / ConnectionStrings__* 等进入环境变量配置源。
+    /// </summary>
+    public static void LoadDotEnv(string startDirectory)
+    {
+        var dir = new DirectoryInfo(startDirectory);
+        for (var i = 0; i < 6 && dir is not null; i++)
+        {
+            var envPath = Path.Combine(dir.FullName, ".env");
+            if (File.Exists(envPath))
+            {
+                DotNetEnv.Env.Load(envPath);
+                return;
+            }
+
+            dir = dir.Parent;
+        }
+    }
+
     public static WebApplicationBuilder AddLightApi(this WebApplicationBuilder builder)
     {
-        // 1. 可选加载仓库根 .env
-        // 2. 注册 Application / Infrastructure
-        // 3. Controllers + 包络 Filter + snake_case JSON
-        TryLoadEnvFile(builder.Environment.ContentRootPath);
-        ApplyAppEnvOverrides(builder.Configuration);
-
+        // 1. 注册 Application / Infrastructure（配置已由环境变量 / appsettings 提供）
+        // 2. Controllers + 包络 Filter + snake_case JSON
+        // 3. Swagger
         builder.Services.AddApplication(builder.Configuration);
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddCors();
@@ -129,67 +145,5 @@ public static class HostExtensions
 
         app.MapControllers();
         return app;
-    }
-
-    private static void TryLoadEnvFile(string contentRoot)
-    {
-        // 向上查找仓库根 .env（Api 在 src/Light.Api）
-        var dir = new DirectoryInfo(contentRoot);
-        for (var i = 0; i < 5 && dir is not null; i++)
-        {
-            var envPath = Path.Combine(dir.FullName, ".env");
-            if (File.Exists(envPath))
-            {
-                DotNetEnv.Env.Load(envPath);
-                return;
-            }
-
-            dir = dir.Parent;
-        }
-    }
-
-    /// <summary>
-    /// 将 APP_* 环境变量映射到 Options 配置节。
-    /// </summary>
-    private static void ApplyAppEnvOverrides(ConfigurationManager configuration)
-    {
-        // 1. 定义 APP_* → 配置键映射
-        // 2. 仅当环境变量存在时覆盖
-        var map = new Dictionary<string, string>
-        {
-            ["APP_NAME"] = "App:Name",
-            ["APP_ENV"] = "App:Env",
-            ["APP_DEBUG"] = "App:Debug",
-            ["APP_CORS_ORIGINS"] = "App:CorsOrigins",
-            ["APP_DATABASE_URL"] = "ConnectionStrings:Default",
-            ["APP_STORAGE_DRIVER"] = "Storage:Driver",
-            ["APP_STORAGE_LOCAL_ROOT"] = "Storage:LocalRoot",
-            ["APP_STORAGE_MAX_SIZE_MB"] = "Storage:MaxSizeMb",
-            ["APP_STORAGE_ALLOWED_EXTENSIONS"] = "Storage:AllowedExtensions",
-            ["APP_STORAGE_PRESIGN_EXPIRE_SECONDS"] = "Storage:PresignExpireSeconds",
-            ["APP_S3_ENDPOINT_URL"] = "Storage:S3EndpointUrl",
-            ["APP_S3_ACCESS_KEY"] = "Storage:S3AccessKey",
-            ["APP_S3_SECRET_KEY"] = "Storage:S3SecretKey",
-            ["APP_S3_BUCKET"] = "Storage:S3Bucket",
-            ["APP_S3_REGION"] = "Storage:S3Region",
-            ["APP_S3_FORCE_PATH_STYLE"] = "Storage:S3ForcePathStyle",
-            ["APP_REDIS_URL"] = "Redis:Url",
-            ["APP_MQ_URL"] = "Mq:Url",
-        };
-
-        var overrides = new Dictionary<string, string?>();
-        foreach (var (envKey, configKey) in map)
-        {
-            var value = Environment.GetEnvironmentVariable(envKey);
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                overrides[configKey] = value;
-            }
-        }
-
-        if (overrides.Count > 0)
-        {
-            configuration.AddInMemoryCollection(overrides);
-        }
     }
 }

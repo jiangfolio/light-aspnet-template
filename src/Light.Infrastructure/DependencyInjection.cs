@@ -22,7 +22,6 @@ public static class DependencyInjection
         // 3. Redis / MQ 仅保留配置绑定（客户端未接入）
         var connectionString =
             configuration.GetConnectionString("Default")
-            ?? configuration["APP_DATABASE_URL"]
             ?? "Server=127.0.0.1;Port=3306;Database=light;User=root;Password=root;";
 
         services.AddDbContext<AppDbContext>(options =>

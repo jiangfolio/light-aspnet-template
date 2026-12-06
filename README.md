@@ -33,7 +33,7 @@
 
 - 运行时：.NET 10 · [ASP.NET Core](https://learn.microsoft.com/aspnet/core/)
 - ORM：[EF Core](https://learn.microsoft.com/ef/core/) · [Pomelo MySQL](https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql)
-- 配置：`appsettings.json` + `.env`（`APP_*`）
+- 配置：`appsettings.json` + `.env`（ASP.NET `__` 层级环境变量）
 - 存储：本地磁盘 / S3·MinIO（AWSSDK.S3 预签名）
 - 文档：Swashbuckle（Swagger UI）
 - 测试：xUnit · `Microsoft.AspNetCore.Mvc.Testing`
@@ -131,7 +131,7 @@ S3 使用预签名直传，文件字节**不经**应用服务器。推荐流程�
 | POST | `/api/v1/files/delete` | 删除 |
 
 下载 `url` 始终为 `/api/v1/files/download?...`。S3 请为 bucket 配置 CORS（允许前端源 PUT）。  
-驱动切换：`.env` 中 `APP_STORAGE_DRIVER=local|s3`（或 `Storage:Driver`）。
+驱动切换：`.env` 中 `Storage__Driver=local|s3`（对应 `Storage:Driver`）。
 
 ### 其它示例
 
@@ -143,16 +143,17 @@ S3 使用预签名直传，文件字节**不经**应用服务器。推荐流程�
 ## 配置
 
 主配置：[`src/Light.Api/appsettings.json`](src/Light.Api/appsettings.json)。  
-仓库根 [`.env.example`](.env.example) 可通过 `APP_*` 覆盖，例如：
+仓库根 [`.env.example`](.env.example) 使用 ASP.NET 惯例：节名与键用 `__` 分隔（`Storage:Driver` → `Storage__Driver`），由 Configuration 自动绑定。
 
 | 变量 | 说明 |
 | --- | --- |
-| `APP_DATABASE_URL` | MySQL 连接串 |
-| `APP_STORAGE_DRIVER` | `local` \| `s3` |
-| `APP_STORAGE_LOCAL_ROOT` | 本地上传目录 |
-| `APP_S3_*` | Endpoint / Key / Bucket / Region / path-style |
-| `APP_CORS_ORIGINS` | 逗号分隔前端源 |
-| `APP_REDIS_URL` / `APP_MQ_URL` | 预留 |
+| `ASPNETCORE_ENVIRONMENT` | 宿主环境（Development / Production） |
+| `ConnectionStrings__Default` | MySQL 连接串 |
+| `App__Name` / `App__Debug` / `App__CorsOrigins` | 应用名、调试、CORS |
+| `Storage__Driver` | `local` \| `s3` |
+| `Storage__LocalRoot` | 本地上传目录 |
+| `Storage__S3*` | Endpoint / Key / Bucket / Region / ForcePathStyle |
+| `Redis__Url` / `Mq__Url` | 预留 |
 
 ## 生产部署
 
@@ -166,16 +167,16 @@ docker compose -f compose.prod.yml up -d --build
 | --- | --- |
 | 镜像 | [`src/Light.Api/Dockerfile`](src/Light.Api/Dockerfile) |
 | 编排 | [`compose.prod.yml`](compose.prod.yml) |
-| 配置 | `ASPNETCORE_ENVIRONMENT=Production`、`APP_DEBUG=false`；密钥由编排 / 密钥管理注入 |
+| 配置 | `ASPNETCORE_ENVIRONMENT=Production`、`App__Debug=false`；密钥由编排 / 密钥管理注入 |
 
 ## 扩展预留
 
 | 能力 | 位置 |
 | --- | --- |
-| ORM / DB | `src/Light.Infrastructure/Persistence/` · `make migrate` · `APP_DATABASE_URL` |
-| Redis | `src/Light.Infrastructure/Modules/Caching/` · `APP_REDIS_URL` |
-| MQ | `src/Light.Infrastructure/Modules/Messaging/` · `APP_MQ_URL` |
-| 前端 | `frontend/` · CORS `APP_CORS_ORIGINS` · Swagger / OpenAPI 生成 client |
+| ORM / DB | `src/Light.Infrastructure/Persistence/` · `make migrate` · `ConnectionStrings__Default` |
+| Redis | `src/Light.Infrastructure/Modules/Caching/` · `Redis__Url` |
+| MQ | `src/Light.Infrastructure/Modules/Messaging/` · `Mq__Url` |
+| 前端 | `frontend/` · CORS `App__CorsOrigins` · Swagger / OpenAPI 生成 client |
 
 在 [`src/Light.Infrastructure/DependencyInjection.cs`](src/Light.Infrastructure/DependencyInjection.cs) 与 [`src/Light.Application/DependencyInjection.cs`](src/Light.Application/DependencyInjection.cs) 中接线。
 

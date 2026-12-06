@@ -6,13 +6,13 @@ services:
       context: .
       dockerfile: src/Light.Api/Dockerfile
     ports:
-      - "${APP_PORT:-5080}:8080"
+      - "${HOST_PORT:-5080}:8080"
     env_file:
       - .env
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      APP_ENV: development
-      APP_DEBUG: "true"
+      App__Env: development
+      App__Debug: "true"
     # volumes:
     #   - ./data/uploads:/app/data/uploads
     # depends_on:

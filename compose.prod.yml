@@ -6,10 +6,10 @@ services:
       context: .
       dockerfile: src/Light.Api/Dockerfile
     ports:
-      - "${APP_PORT:-8080}:8080"
+      - "${HOST_PORT:-8080}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      APP_ENV: production
-      APP_DEBUG: "false"
+      App__Env: production
+      App__Debug: "false"
     restart: unless-stopped
     # 通过编排注入密钥 / 连接串，勿把生产 .env 打进镜像
