@@ -1,0 +1,30 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.DotSettings.user
+
+## Test / coverage
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+## Env & local data
+.env
+data/
+**/data/uploads/
+
+## OS / IDE
+.DS_Store
+.idea/
+*.swp
+*~
+
+## Build
+artifacts/
+publish/

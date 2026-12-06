@@ -1,0 +1,38 @@
+# 本地 / 开发编排
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/Light.Api/Dockerfile
+    ports:
+      - "${APP_PORT:-5080}:8080"
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      APP_ENV: development
+      APP_DEBUG: "true"
+    # volumes:
+    #   - ./data/uploads:/app/data/uploads
+    # depends_on:
+    #   - mysql
+    #   - redis
+
+  # mysql:
+  #   image: mysql:8.0
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: root
+  #     MYSQL_DATABASE: light
+  #   ports:
+  #     - "3306:3306"
+  #   volumes:
+  #     - mysqldata:/var/lib/mysql
+
+  # redis:
+  #   image: redis:7-alpine
+  #   ports:
+  #     - "6379:6379"
+
+# volumes:
+#   mysqldata:
